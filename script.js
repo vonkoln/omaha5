@@ -4,40 +4,51 @@ const OMAHA_HOLE_USE = 2;
 const OMAHA_BOARD_USE = 3;
 
 const suits = [
-  { symbol: '♠', name: 'spades', red: false },
-  { symbol: '♥', name: 'hearts', red: true },
-  { symbol: '♦', name: 'diamonds', red: true },
-  { symbol: '♣', name: 'clubs', red: false }
+  { symbol: "♠", name: "spades", red: false },
+  { symbol: "♥", name: "hearts", red: true },
+  { symbol: "♦", name: "diamonds", red: true },
+  { symbol: "♣", name: "clubs", red: false }
 ];
 
 const ranks = [
-  { label: '2', value: 2 },
-  { label: '3', value: 3 },
-  { label: '4', value: 4 },
-  { label: '5', value: 5 },
-  { label: '6', value: 6 },
-  { label: '7', value: 7 },
-  { label: '8', value: 8 },
-  { label: '9', value: 9 },
-  { label: '10', value: 10 },
-  { label: 'J', value: 11 },
-  { label: 'Q', value: 12 },
-  { label: 'K', value: 13 },
-  { label: 'A', value: 14 }
+  { label: "2", value: 2 },
+  { label: "3", value: 3 },
+  { label: "4", value: 4 },
+  { label: "5", value: 5 },
+  { label: "6", value: 6 },
+  { label: "7", value: 7 },
+  { label: "8", value: 8 },
+  { label: "9", value: 9 },
+  { label: "10", value: 10 },
+  { label: "J", value: 11 },
+  { label: "Q", value: 12 },
+  { label: "K", value: 13 },
+  { label: "A", value: 14 }
 ];
 
 const handNames = [
-  'Carta Alta',
-  'Um Par',
-  'Dois Pares',
-  'Trinca',
-  'Sequência',
-  'Flush',
-  'Full House',
-  'Quadra',
-  'Straight Flush',
-  'Royal Flush'
+  "Carta Alta",
+  "Um Par",
+  "Dois Pares",
+  "Trinca",
+  "Sequência",
+  "Flush",
+  "Full House",
+  "Quadra",
+  "Straight Flush",
+  "Royal Flush"
 ];
+
+const opponentNames = [
+  "muliro18",
+  "rigel_poker",
+  "Olchikov",
+  "paulom05",
+  "Phadrigh",
+  "nftartist132815"
+];
+
+const opponentActionPool = ["Fold", "Call", "Raise", "Bet", "Check", "Pensando"];
 
 const state = {
   deck: [],
@@ -48,35 +59,42 @@ const state = {
   balance: 1000,
   currentBet: 0,
   pot: 0,
-  phase: 'Pré-jogo',
+  phase: "Pré-jogo",
   wins: 0,
-  roundActive: false
+  roundActive: false,
+  lastPlayerHandName: "",
+  opponents: opponentNames.map((name, index) => ({
+    name,
+    stack: 150000 + index * 67000 + Math.floor(Math.random() * 50000),
+    action: opponentActionPool[index % opponentActionPool.length]
+  }))
 };
 
 const els = {
-  dealerCards: document.getElementById('dealerCards'),
-  playerCards: document.getElementById('playerCards'),
-  communityCards: document.getElementById('communityCards'),
-  message: document.getElementById('message'),
-  balance: document.getElementById('balance'),
-  pot: document.getElementById('pot'),
-  phase: document.getElementById('phase'),
-  wins: document.getElementById('wins'),
-  betInput: document.getElementById('betInput'),
-  roundBadge: document.getElementById('roundBadge'),
-  newHandBtn: document.getElementById('newHandBtn'),
-  flopBtn: document.getElementById('flopBtn'),
-  turnBtn: document.getElementById('turnBtn'),
-  riverBtn: document.getElementById('riverBtn'),
-  showdownBtn: document.getElementById('showdownBtn'),
-  foldBtn: document.getElementById('foldBtn'),
-  resetBtn: document.getElementById('resetBtn'),
-  history: document.getElementById('history')
+  dealerCards: document.getElementById("dealerCards"),
+  playerCards: document.getElementById("playerCards"),
+  communityCards: document.getElementById("communityCards"),
+  message: document.getElementById("message"),
+  balance: document.getElementById("balance"),
+  pot: document.getElementById("pot"),
+  centerPot: document.getElementById("centerPot"),
+  phase: document.getElementById("phase"),
+  wins: document.getElementById("wins"),
+  betInput: document.getElementById("betInput"),
+  roundBadge: document.getElementById("roundBadge"),
+  heroHandText: document.getElementById("heroHandText"),
+  newHandBtn: document.getElementById("newHandBtn"),
+  flopBtn: document.getElementById("flopBtn"),
+  turnBtn: document.getElementById("turnBtn"),
+  riverBtn: document.getElementById("riverBtn"),
+  showdownBtn: document.getElementById("showdownBtn"),
+  foldBtn: document.getElementById("foldBtn"),
+  resetBtn: document.getElementById("resetBtn"),
+  history: document.getElementById("history")
 };
 
 function createDeck() {
   const deck = [];
-
   for (const suit of suits) {
     for (const rank of ranks) {
       deck.push({
@@ -87,7 +105,6 @@ function createDeck() {
       });
     }
   }
-
   return deck;
 }
 
@@ -96,7 +113,6 @@ function shuffle(deck) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-
   return deck;
 }
 
@@ -108,7 +124,7 @@ function cardHTML(card) {
   if (!card) return '<div class="card back"></div>';
 
   return `
-    <div class="card ${card.red ? 'red' : ''}">
+    <div class="card ${card.red ? "red" : ""}">
       <span class="rank">${card.label}</span>
       <span class="suit">${card.suit}</span>
       <span class="bottom">${card.label}</span>
@@ -123,7 +139,20 @@ function renderCards(container, cards, totalSlots, hidden = false) {
     html.push(hidden ? '<div class="card back"></div>' : cardHTML(cards[i]));
   }
 
-  container.innerHTML = html.join('');
+  container.innerHTML = html.join("");
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("pt-BR").format(value);
+}
+
+function renderOpponents() {
+  state.opponents.forEach((opponent, index) => {
+    const stackEl = document.getElementById(`opp${index}Stack`);
+    if (stackEl) {
+      stackEl.textContent = formatNumber(opponent.stack);
+    }
+  });
 }
 
 function render() {
@@ -132,19 +161,25 @@ function render() {
     els.dealerCards,
     state.dealer,
     HOLE_CARDS,
-    state.roundActive && state.phase !== 'Finalizado'
+    state.roundActive && state.phase !== "Finalizado"
   );
 
   const visible = state.community.slice(0, state.visibleCommunity);
   renderCards(els.communityCards, visible, COMMUNITY_CARDS, false);
 
-  els.balance.textContent = state.balance;
-  els.pot.textContent = state.pot;
+  els.balance.textContent = formatNumber(state.balance);
+  els.pot.textContent = formatNumber(state.pot);
+  els.centerPot.textContent = formatNumber(state.pot);
   els.phase.textContent = state.phase;
-  els.wins.textContent = state.wins;
+  els.wins.textContent = formatNumber(state.wins);
+
   els.roundBadge.textContent = state.roundActive
-    ? `Rodada em andamento — pote ${state.pot}`
-    : 'Aguardando aposta';
+    ? `Rodada em andamento — pote ${formatNumber(state.pot)}`
+    : "Aguardando aposta";
+
+  els.heroHandText.textContent = state.lastPlayerHandName
+    ? `Melhor mão: ${state.lastPlayerHandName}`
+    : "Sua melhor mão aparecerá aqui.";
 
   els.newHandBtn.disabled = state.roundActive;
   els.flopBtn.disabled = !state.roundActive || state.visibleCommunity !== 0;
@@ -152,6 +187,8 @@ function render() {
   els.riverBtn.disabled = !state.roundActive || state.visibleCommunity !== 4;
   els.showdownBtn.disabled = !state.roundActive || state.visibleCommunity !== 5;
   els.foldBtn.disabled = !state.roundActive;
+
+  renderOpponents();
 }
 
 function setMessage(text) {
@@ -159,8 +196,8 @@ function setMessage(text) {
 }
 
 function addHistory(text) {
-  const item = document.createElement('div');
-  item.className = 'history-item';
+  const item = document.createElement("div");
+  item.className = "history-item";
   item.textContent = text;
   els.history.prepend(item);
 }
@@ -174,11 +211,17 @@ function validateBet() {
   }
 
   if (bet > state.balance) {
-    setMessage('Você não tem saldo suficiente para essa aposta.');
+    setMessage("Você não tem saldo suficiente para essa aposta.");
     return null;
   }
 
   return Math.floor(bet);
+}
+
+function randomizeOpponentActions() {
+  state.opponents.forEach((opponent, index) => {
+    opponent.action = opponentActionPool[(index + Math.floor(Math.random() * opponentActionPool.length)) % opponentActionPool.length];
+  });
 }
 
 function newHand() {
@@ -191,40 +234,55 @@ function newHand() {
   if (bet === null) return;
 
   state.deck = shuffle(createDeck());
-  state.player = Array.from({ length: HOLE_CARDS }, draw);
-  state.dealer = Array.from({ length: HOLE_CARDS }, draw);
-  state.community = Array.from({ length: COMMUNITY_CARDS }, draw);
+  state.player = Array.from({ length: HOLE_CARDS }, () => draw());
+  state.dealer = Array.from({ length: HOLE_CARDS }, () => draw());
+  state.community = Array.from({ length: COMMUNITY_CARDS }, () => draw());
   state.visibleCommunity = 0;
   state.currentBet = bet;
   state.balance -= bet;
   state.pot = bet * 2;
-  state.phase = 'Pré-flop';
+  state.phase = "Pré-flop";
   state.roundActive = true;
+  state.lastPlayerHandName = "";
+  randomizeOpponentActions();
 
   setMessage(
-    'Você recebeu 5 cartas. No Omaha, sua mão final usará <strong>exatamente 2 cartas suas</strong> e <strong>3 da mesa</strong>. Agora vire o Flop.'
+    'Você recebeu 5 cartas. No Omaha, sua mão final usará <strong>exatamente 2 cartas suas</strong> e <strong>3 da mesa</strong>. Clique em <strong>Flop</strong> para continuar.'
   );
 
+  addHistory(`Nova mão iniciada | aposta ${formatNumber(bet)}`);
   render();
 }
 
 function revealFlop() {
   state.visibleCommunity = 3;
-  state.phase = 'Flop';
-  setMessage('Flop revelado. Agora vire o <strong>Turn</strong>.');
+  state.phase = "Flop";
+
+  const currentEval = evaluateOmahaFiveCardHand(state.player, state.community.slice(0, 3).concat([state.community[3], state.community[4]]));
+  state.lastPlayerHandName = currentEval.name;
+
+  setMessage('Flop revelado. Agora clique em <strong>Turn</strong>.');
   render();
 }
 
 function revealTurn() {
   state.visibleCommunity = 4;
-  state.phase = 'Turn';
-  setMessage('Turn revelado. Agora vire o <strong>River</strong>.');
+  state.phase = "Turn";
+
+  const playerEval = evaluateBestPartialOmaha(state.player, state.community.slice(0, 4));
+  state.lastPlayerHandName = playerEval.name;
+
+  setMessage('Turn revelado. Agora clique em <strong>River</strong>.');
   render();
 }
 
 function revealRiver() {
   state.visibleCommunity = 5;
-  state.phase = 'River';
+  state.phase = "River";
+
+  const playerEval = evaluateOmahaFiveCardHand(state.player, state.community);
+  state.lastPlayerHandName = playerEval.name;
+
   setMessage('River revelado. Clique em <strong>Showdown</strong> para comparar as mãos.');
   render();
 }
@@ -233,11 +291,12 @@ function fold() {
   const lost = state.currentBet;
 
   state.roundActive = false;
-  state.phase = 'Finalizado';
+  state.phase = "Finalizado";
   state.pot = 0;
+  state.lastPlayerHandName = "";
 
-  setMessage(`Você desistiu da mão e perdeu <strong>${lost}</strong> fichas.`);
-  addHistory(`Desistência: -${lost} fichas`);
+  setMessage(`Você desistiu da mão e perdeu <strong>${formatNumber(lost)}</strong> fichas.`);
+  addHistory(`Desistência: -${formatNumber(lost)} fichas`);
   render();
 }
 
@@ -247,21 +306,22 @@ function showdown() {
   const comparison = compareHands(playerEval, dealerEval);
 
   state.roundActive = false;
-  state.phase = 'Finalizado';
+  state.phase = "Finalizado";
+  state.lastPlayerHandName = playerEval.name;
 
-  let resultText = '';
+  let resultText = "";
 
   if (comparison > 0) {
     state.balance += state.pot;
     state.wins++;
-    resultText = `Você venceu! Ganhou <strong>${state.pot}</strong> fichas.`;
-    addHistory(`Vitória: ${playerEval.name} venceu ${dealerEval.name} | +${state.pot}`);
+    resultText = `Você venceu! Ganhou <strong>${formatNumber(state.pot)}</strong> fichas.`;
+    addHistory(`Vitória: ${playerEval.name} venceu ${dealerEval.name} | +${formatNumber(state.pot)}`);
   } else if (comparison < 0) {
-    resultText = `Dealer venceu. Você perdeu <strong>${state.currentBet}</strong> fichas.`;
-    addHistory(`Derrota: ${playerEval.name} perdeu para ${dealerEval.name} | -${state.currentBet}`);
+    resultText = `Dealer venceu. Você perdeu <strong>${formatNumber(state.currentBet)}</strong> fichas.`;
+    addHistory(`Derrota: ${playerEval.name} perdeu para ${dealerEval.name} | -${formatNumber(state.currentBet)}`);
   } else {
     state.balance += state.currentBet;
-    resultText = `Empate. Sua aposta de <strong>${state.currentBet}</strong> fichas voltou para o saldo.`;
+    resultText = `Empate. Sua aposta de <strong>${formatNumber(state.currentBet)}</strong> fichas voltou para o saldo.`;
     addHistory(`Empate: ${playerEval.name} x ${dealerEval.name}`);
   }
 
@@ -285,11 +345,12 @@ function resetGame() {
   state.balance = 1000;
   state.currentBet = 0;
   state.pot = 0;
-  state.phase = 'Pré-jogo';
+  state.phase = "Pré-jogo";
   state.wins = 0;
   state.roundActive = false;
+  state.lastPlayerHandName = "";
 
-  els.history.innerHTML = '';
+  els.history.innerHTML = "";
 
   setMessage('Jogo resetado. Defina sua aposta e clique em <strong>Nova mão</strong>.');
   render();
@@ -313,6 +374,29 @@ function combinations(cards, size) {
   return result;
 }
 
+function evaluateBestPartialOmaha(holeCards, boardCards) {
+  if (boardCards.length < 3) {
+    return { name: "Aguardando mais cartas", rank: -1, tiebreakers: [] };
+  }
+
+  const boardUse = Math.min(OMAHA_BOARD_USE, boardCards.length);
+  const holeCombos = combinations(holeCards, OMAHA_HOLE_USE);
+  const boardCombos = combinations(boardCards, boardUse);
+  let best = null;
+
+  for (const holeCombo of holeCombos) {
+    for (const boardCombo of boardCombos) {
+      if (holeCombo.length + boardCombo.length !== 5) continue;
+      const evaluated = evaluateFiveCards([...holeCombo, ...boardCombo]);
+      if (!best || compareHands(evaluated, best) > 0) {
+        best = evaluated;
+      }
+    }
+  }
+
+  return best || { name: "Aguardando mais cartas", rank: -1, tiebreakers: [] };
+}
+
 function evaluateOmahaFiveCardHand(holeCards, boardCards) {
   const holeCombos = combinations(holeCards, OMAHA_HOLE_USE);
   const boardCombos = combinations(boardCards, OMAHA_BOARD_USE);
@@ -321,7 +405,6 @@ function evaluateOmahaFiveCardHand(holeCards, boardCards) {
   for (const holeCombo of holeCombos) {
     for (const boardCombo of boardCombos) {
       const evaluated = evaluateFiveCards([...holeCombo, ...boardCombo]);
-
       if (!best || compareHands(evaluated, best) > 0) {
         best = evaluated;
       }
@@ -341,13 +424,12 @@ function evaluateFiveCards(cards) {
   const isStraight = straightHigh !== null;
 
   const counts = {};
-  for (const value of values) counts[value] = (counts[value] || 0) + 1;
+  for (const value of values) {
+    counts[value] = (counts[value] || 0) + 1;
+  }
 
   const groups = Object.entries(counts)
-    .map(([value, count]) => ({
-      value: Number(value),
-      count
-    }))
+    .map(([value, count]) => ({ value: Number(value), count }))
     .sort((a, b) => b.count - a.count || b.value - a.value);
 
   if (isStraight && isFlush && straightHigh === 14) {
@@ -416,15 +498,11 @@ function getStraightHigh(uniqueValues) {
 
   for (let i = 0; i <= values.length - 5; i++) {
     const slice = values.slice(i, i + 5);
-    const isSequence = slice.every(
-      (value, index) => index === 0 || value === slice[index - 1] - 1
-    );
-
+    const isSequence = slice.every((value, index) => index === 0 || value === slice[index - 1] - 1);
     if (isSequence) return slice[0] === 1 ? 5 : slice[0];
   }
 
   const wheel = [14, 5, 4, 3, 2];
-
   if (wheel.every(value => uniqueValues.includes(value))) return 5;
 
   return null;
@@ -453,12 +531,12 @@ function compareHands(a, b) {
   return 0;
 }
 
-els.newHandBtn.addEventListener('click', newHand);
-els.flopBtn.addEventListener('click', revealFlop);
-els.turnBtn.addEventListener('click', revealTurn);
-els.riverBtn.addEventListener('click', revealRiver);
-els.showdownBtn.addEventListener('click', showdown);
-els.foldBtn.addEventListener('click', fold);
-els.resetBtn.addEventListener('click', resetGame);
+els.newHandBtn.addEventListener("click", newHand);
+els.flopBtn.addEventListener("click", revealFlop);
+els.turnBtn.addEventListener("click", revealTurn);
+els.riverBtn.addEventListener("click", revealRiver);
+els.showdownBtn.addEventListener("click", showdown);
+els.foldBtn.addEventListener("click", fold);
+els.resetBtn.addEventListener("click", resetGame);
 
 render();

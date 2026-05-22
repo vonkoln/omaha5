@@ -3,109 +3,216 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Omaha 5 Cartas Web Game</title>
+  <title>Omaha 5 Cartas — Poker Room</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="game">
-    <section class="table-wrap" aria-label="Mesa de Omaha 5 Cartas">
-      <div class="topbar">
-        <h1>Omaha 5 Cartas</h1>
-        <div class="badge" id="roundBadge">Aguardando aposta</div>
-      </div>
+  <div class="room-bg"></div>
 
-      <div class="zone">
-        <div class="zone-title">Dealer — 5 cartas</div>
-        <div class="cards" id="dealerCards">
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
+  <main class="app-shell">
+    <header class="top-hud">
+      <div class="brand-block">
+        <div class="brand-badge">OV</div>
+        <div>
+          <h1>Omaha 5 Cartas</h1>
+          <p>Mesa estilizada com visual de poker online</p>
         </div>
       </div>
 
-      <div class="zone community">
-        <div class="zone-title">Cartas Comunitárias</div>
-        <div class="cards" id="communityCards">
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-        </div>
-      </div>
-
-      <div class="zone">
-        <div class="zone-title">Você — 5 cartas</div>
-        <div class="cards" id="playerCards">
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-          <div class="card back"></div>
-        </div>
-      </div>
-
-      <div class="message" id="message">
-        Defina sua aposta e clique em <strong>Nova mão</strong> para começar.
-      </div>
-
-      <div class="chip-pile" aria-hidden="true">
-        <div class="chip"></div>
-        <div class="chip"></div>
-        <div class="chip"></div>
-      </div>
-    </section>
-
-    <aside>
-      <h2 class="panel-title">Painel do Jogo</h2>
-
-      <div class="stat-grid">
-        <div class="stat">
+      <div class="hud-stats">
+        <div class="hud-card">
           <span>Saldo</span>
           <strong id="balance">1000</strong>
         </div>
-        <div class="stat">
+        <div class="hud-card">
           <span>Pote</span>
           <strong id="pot">0</strong>
         </div>
-        <div class="stat">
+        <div class="hud-card">
           <span>Fase</span>
           <strong id="phase">Pré-jogo</strong>
         </div>
-        <div class="stat">
+        <div class="hud-card">
           <span>Vitórias</span>
           <strong id="wins">0</strong>
         </div>
       </div>
+    </header>
 
-      <label for="betInput">Valor da aposta</label>
-      <input id="betInput" type="number" min="10" step="10" value="50" />
+    <section class="poker-room">
+      <div class="table-stage">
+        <div class="table-glow"></div>
+        <div class="table-rim">
+          <div class="table-felt">
+            <div class="dealer-button">D</div>
 
-      <div class="buttons">
-        <button id="newHandBtn">Nova mão</button>
-        <button id="flopBtn" disabled>Virar Flop</button>
-        <button id="turnBtn" disabled>Virar Turn</button>
-        <button id="riverBtn" disabled>Virar River</button>
-        <button id="showdownBtn" disabled>Showdown</button>
-        <button class="danger" id="foldBtn" disabled>Desistir</button>
-        <button class="secondary" id="resetBtn">Resetar jogo</button>
+            <div class="seat seat-1 seat-opponent">
+              <div class="seat-avatar avatar-purple">M</div>
+              <div class="seat-meta">
+                <div class="seat-name">muliro18</div>
+                <div class="seat-stack" id="opp0Stack">210.488</div>
+              </div>
+              <div class="seat-action">Aguardando</div>
+            </div>
+
+            <div class="seat seat-2 seat-opponent">
+              <div class="seat-avatar avatar-blue">R</div>
+              <div class="seat-meta">
+                <div class="seat-name">rigel_poker</div>
+                <div class="seat-stack" id="opp1Stack">911.127</div>
+              </div>
+              <div class="seat-action action-danger">All In</div>
+            </div>
+
+            <div class="seat seat-3 seat-opponent">
+              <div class="seat-avatar avatar-dark">O</div>
+              <div class="seat-meta">
+                <div class="seat-name">Olchikov</div>
+                <div class="seat-stack" id="opp2Stack">411.379</div>
+              </div>
+              <div class="seat-action">Call</div>
+            </div>
+
+            <div class="seat seat-4 seat-opponent">
+              <div class="seat-avatar avatar-gold">P</div>
+              <div class="seat-meta">
+                <div class="seat-name">paulom05</div>
+                <div class="seat-stack" id="opp3Stack">541.404</div>
+              </div>
+              <div class="seat-action action-raise">Raise</div>
+            </div>
+
+            <div class="seat seat-5 seat-opponent">
+              <div class="seat-avatar avatar-green">P</div>
+              <div class="seat-meta">
+                <div class="seat-name">Phadrigh</div>
+                <div class="seat-stack" id="opp4Stack">193.477</div>
+              </div>
+              <div class="seat-action">Fold</div>
+            </div>
+
+            <div class="seat seat-6 seat-opponent">
+              <div class="seat-avatar avatar-red">N</div>
+              <div class="seat-meta">
+                <div class="seat-name">nftartist132815</div>
+                <div class="seat-stack" id="opp5Stack">224.568</div>
+              </div>
+              <div class="seat-action">Bet</div>
+            </div>
+
+            <div class="active-seat dealer-seat">
+              <div class="player-row">
+                <div class="player-avatar avatar-special">D</div>
+                <div class="player-info">
+                  <div class="player-name">Dealer</div>
+                  <div class="player-stack">Mesa principal</div>
+                </div>
+              </div>
+              <div class="cards fan" id="dealerCards">
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+              </div>
+            </div>
+
+            <div class="pot-area">
+              <div class="pot-label">Pot</div>
+              <div class="pot-value" id="centerPot">0</div>
+            </div>
+
+            <div class="board-area">
+              <div class="board-title">Cartas Comunitárias</div>
+              <div class="cards board" id="communityCards">
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+              </div>
+              <div class="chip-strip" aria-hidden="true">
+                <span class="chip-chip chip-red"></span>
+                <span class="chip-chip chip-blue"></span>
+                <span class="chip-chip chip-gold"></span>
+                <span class="chip-chip chip-purple"></span>
+              </div>
+            </div>
+
+            <div class="hero-seat">
+              <div class="hero-header">
+                <div class="player-row">
+                  <div class="player-avatar hero-avatar">B</div>
+                  <div class="player-info">
+                    <div class="player-name">Você</div>
+                    <div class="player-stack">Jogador principal</div>
+                  </div>
+                </div>
+                <div class="hero-status" id="roundBadge">Aguardando aposta</div>
+              </div>
+
+              <div class="cards hero-cards fan" id="playerCards">
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+                <div class="card back"></div>
+              </div>
+
+              <div class="hero-eval" id="heroHandText">Sua melhor mão aparecerá aqui.</div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="rules">
-        <h3>Regras desta versão</h3>
-        <ul>
-          <li>Você joga Omaha de 5 cartas contra o dealer.</li>
-          <li>Cada jogador recebe 5 cartas fechadas.</li>
-          <li>A mesa possui 5 cartas comunitárias.</li>
-          <li>No showdown, a mão precisa usar exatamente 2 cartas da mão e exatamente 3 cartas da mesa.</li>
-          <li>Vitória paga 2x o valor apostado; empate devolve a aposta.</li>
-        </ul>
-      </div>
+      <aside class="control-panel">
+        <section class="message-box">
+          <div class="panel-title-row">
+            <h2>Status da mão</h2>
+            <div class="mini-pill">Omaha 5</div>
+          </div>
+          <div class="message" id="message">
+            Defina sua aposta e clique em <strong>Nova mão</strong> para começar.
+          </div>
+        </section>
 
-      <div class="history" id="history"></div>
-    </aside>
+        <section class="action-panel">
+          <div class="field-block">
+            <label for="betInput">Valor da aposta</label>
+            <input id="betInput" type="number" min="10" step="10" value="50" />
+          </div>
+
+          <div class="buttons-grid">
+            <button class="btn btn-gold" id="newHandBtn">Nova mão</button>
+            <button class="btn btn-blue" id="flopBtn" disabled>Flop</button>
+            <button class="btn btn-blue" id="turnBtn" disabled>Turn</button>
+            <button class="btn btn-blue" id="riverBtn" disabled>River</button>
+            <button class="btn btn-green" id="showdownBtn" disabled>Showdown</button>
+            <button class="btn btn-red" id="foldBtn" disabled>Fold</button>
+            <button class="btn btn-dark full" id="resetBtn">Resetar jogo</button>
+          </div>
+        </section>
+
+        <section class="rules-box">
+          <div class="panel-title-row">
+            <h2>Regras</h2>
+          </div>
+          <ul>
+            <li>Cada jogador recebe 5 cartas fechadas.</li>
+            <li>A mesa abre 5 cartas comunitárias.</li>
+            <li>No Omaha, a mão final usa exatamente <strong>2 cartas da mão</strong> e <strong>3 cartas da mesa</strong>.</li>
+            <li>Vitória paga 2x a aposta; empate devolve a aposta.</li>
+          </ul>
+        </section>
+
+        <section class="history-box">
+          <div class="panel-title-row">
+            <h2>Histórico</h2>
+          </div>
+          <div class="history" id="history"></div>
+        </section>
+      </aside>
+    </section>
   </main>
 
   <script src="script.js"></script>
