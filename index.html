@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omaha 5 Cartas Web Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game">
+    <section class="table-wrap" aria-label="Mesa de Omaha 5 Cartas">
+      <div class="topbar">
+        <h1>Omaha 5 Cartas</h1>
+        <div class="badge" id="roundBadge">Aguardando aposta</div>
+      </div>
+
+      <div class="zone">
+        <div class="zone-title">Dealer — 5 cartas</div>
+        <div class="cards" id="dealerCards">
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+        </div>
+      </div>
+
+      <div class="zone community">
+        <div class="zone-title">Cartas Comunitárias</div>
+        <div class="cards" id="communityCards">
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+        </div>
+      </div>
+
+      <div class="zone">
+        <div class="zone-title">Você — 5 cartas</div>
+        <div class="cards" id="playerCards">
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+          <div class="card back"></div>
+        </div>
+      </div>
+
+      <div class="message" id="message">
+        Defina sua aposta e clique em <strong>Nova mão</strong> para começar.
+      </div>
+
+      <div class="chip-pile" aria-hidden="true">
+        <div class="chip"></div>
+        <div class="chip"></div>
+        <div class="chip"></div>
+      </div>
+    </section>
+
+    <aside>
+      <h2 class="panel-title">Painel do Jogo</h2>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <span>Saldo</span>
+          <strong id="balance">1000</strong>
+        </div>
+        <div class="stat">
+          <span>Pote</span>
+          <strong id="pot">0</strong>
+        </div>
+        <div class="stat">
+          <span>Fase</span>
+          <strong id="phase">Pré-jogo</strong>
+        </div>
+        <div class="stat">
+          <span>Vitórias</span>
+          <strong id="wins">0</strong>
+        </div>
+      </div>
+
+      <label for="betInput">Valor da aposta</label>
+      <input id="betInput" type="number" min="10" step="10" value="50" />
+
+      <div class="buttons">
+        <button id="newHandBtn">Nova mão</button>
+        <button id="flopBtn" disabled>Virar Flop</button>
+        <button id="turnBtn" disabled>Virar Turn</button>
+        <button id="riverBtn" disabled>Virar River</button>
+        <button id="showdownBtn" disabled>Showdown</button>
+        <button class="danger" id="foldBtn" disabled>Desistir</button>
+        <button class="secondary" id="resetBtn">Resetar jogo</button>
+      </div>
+
+      <div class="rules">
+        <h3>Regras desta versão</h3>
+        <ul>
+          <li>Você joga Omaha de 5 cartas contra o dealer.</li>
+          <li>Cada jogador recebe 5 cartas fechadas.</li>
+          <li>A mesa possui 5 cartas comunitárias.</li>
+          <li>No showdown, a mão precisa usar exatamente 2 cartas da mão e exatamente 3 cartas da mesa.</li>
+          <li>Vitória paga 2x o valor apostado; empate devolve a aposta.</li>
+        </ul>
+      </div>
+
+      <div class="history" id="history"></div>
+    </aside>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
