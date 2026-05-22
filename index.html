@@ -3,33 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Omaha 5 Cartas — Poker Room Pro</title>
+  <title>Omaha 5 Cartas Multiplayer</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="scene">
+  <div class="bg">
     <div class="city"></div>
-    <div class="lantern l1">王</div>
-    <div class="lantern l2">府</div>
-    <div class="lantern l3">王</div>
-    <div class="lantern l4">府</div>
+    <div class="lantern left">王</div>
+    <div class="lantern mid">府</div>
+    <div class="lantern right">王</div>
   </div>
 
   <main class="app">
-    <header class="topbar">
+    <header class="hud">
       <div class="brand">
-        <div class="brand-logo">OV</div>
+        <div class="logo">O5</div>
         <div>
           <h1>Omaha 5 Cartas</h1>
-          <p>Visual estilo poker online: blinds, timer, call, raise, all in e showdown.</p>
+          <p>Mesa multiplayer simulada com bots, blinds, apostas e showdown real.</p>
         </div>
       </div>
-
       <div class="stats">
-        <div><span>Seu Stack</span><strong id="balance">1.000</strong></div>
-        <div><span>Pote</span><strong id="pot">0</strong></div>
-        <div><span>Fase</span><strong id="phase">Pré-jogo</strong></div>
-        <div><span>Vitórias</span><strong id="wins">0</strong></div>
+        <div><span>Seu stack</span><strong id="heroStack">1.000</strong></div>
+        <div><span>Pote</span><strong id="potTop">0</strong></div>
+        <div><span>Street</span><strong id="streetTop">Pré-jogo</strong></div>
+        <div><span>Mão</span><strong id="handNo">0</strong></div>
       </div>
     </header>
 
@@ -37,80 +35,28 @@
       <section class="table-wrap">
         <div class="table">
           <div class="felt">
-            <div class="dealer-btn">D</div>
+            <div class="inner-line"></div>
+            <div id="seats"></div>
 
-            <div class="seat s1">
-              <div class="avatar a1">AG</div>
-              <div class="seat-info"><span>andygo2020</span><strong>294.456</strong></div>
-              <em>Fold</em>
-            </div>
-
-            <div class="seat s2">
-              <div class="avatar a2">M</div>
-              <div class="seat-info"><span>muliro18</span><strong>210.488</strong></div>
-              <em class="green">Call</em>
-            </div>
-
-            <div class="seat s3 dealer-seat">
-              <div class="avatar a3">RP</div>
-              <div class="seat-info"><span>rigel_poker</span><strong id="dealerStack">1.000</strong></div>
-              <em id="dealerAction" class="red">Dealer</em>
-            </div>
-
-            <div class="seat s4">
-              <div class="avatar a4">O</div>
-              <div class="seat-info"><span>Olchikov</span><strong>411.379</strong></div>
-              <em>Check</em>
-            </div>
-
-            <div class="seat s5">
-              <div class="avatar a5">P</div>
-              <div class="seat-info"><span>paulom05</span><strong>541.404</strong></div>
-              <em class="green">Raise</em>
-            </div>
-
-            <div class="seat s6">
-              <div class="avatar a6">PH</div>
-              <div class="seat-info"><span>Phadrigh</span><strong>193.477</strong></div>
-              <em>Time</em>
-            </div>
-
-            <div class="seat s7">
-              <div class="avatar a7">NF</div>
-              <div class="seat-info"><span>nftartist</span><strong>224.568</strong></div>
-              <em class="blue">Bet</em>
-            </div>
-
-            <section class="dealer-cards-zone">
-              <div class="label">Dealer — 5 cartas</div>
-              <div class="cards fan" id="dealerCards">
+            <section class="board-zone">
+              <div class="pot-box"><span>POT</span><strong id="potCenter">0</strong></div>
+              <div class="board-title">Board</div>
+              <div class="cards board" id="boardCards">
                 <div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div>
               </div>
+              <div class="chips"><i></i><i></i><i></i><i></i><i></i></div>
             </section>
 
-            <section class="center-zone">
-              <div class="pot-box"><span>POT</span><strong id="centerPot">0</strong></div>
-              <div class="label">Cartas Comunitárias</div>
-              <div class="cards board" id="communityCards">
-                <div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div>
-              </div>
-              <div class="chips" aria-hidden="true">
-                <i class="chip red"></i><i class="chip blue"></i><i class="chip gold"></i><i class="chip purple"></i><i class="chip black"></i>
-              </div>
-            </section>
-
-            <section class="hero-zone">
+            <section class="hero-panel">
               <div class="hero-head">
-                <div class="hero-avatar">B</div>
-                <div>
-                  <strong>Você</strong>
-                  <span id="heroState">Aguardando nova mão</span>
-                </div>
+                <div class="avatar hero">B</div>
+                <div><strong>Você</strong><span id="heroStatus">Aguardando nova mão</span></div>
+                <div class="timer"><b id="timerText">--</b><small>tempo</small></div>
               </div>
-              <div class="cards fan hero-cards" id="playerCards">
+              <div class="cards fan" id="heroCards">
                 <div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div><div class="card back"></div>
               </div>
-              <div class="hand-readout" id="heroHandText">Sua melhor mão aparecerá aqui.</div>
+              <div class="hand-text" id="heroHand">Sua mão aparecerá aqui.</div>
             </section>
           </div>
         </div>
@@ -118,51 +64,27 @@
 
       <aside class="panel">
         <section class="box">
-          <div class="box-title">
-            <h2>Status</h2>
-            <span id="roundBadge">Aguardando</span>
-          </div>
+          <div class="box-title"><h2>Status</h2><span id="roundBadge">Aguardando</span></div>
+          <p id="message">Clique em <strong>Nova mão</strong> para começar uma mesa com bots.</p>
+        </section>
 
-          <div class="timer-row">
-            <div class="timer">
-              <svg viewBox="0 0 120 120">
-                <circle class="timer-bg" cx="60" cy="60" r="52"></circle>
-                <circle class="timer-progress" id="timerProgress" cx="60" cy="60" r="52"></circle>
-              </svg>
-              <strong id="timerText">--</strong>
-            </div>
-            <p id="message">Defina sua aposta e clique em <strong>Nova mão</strong> para começar.</p>
+        <section class="box">
+          <div class="box-title"><h2>Ações</h2><span>Blinds 10/20</span></div>
+          <label for="raiseInput">Valor do raise</label>
+          <input id="raiseInput" type="number" min="20" step="10" value="60" />
+          <div class="actions">
+            <button id="newHandBtn" class="gold">Nova mão</button>
+            <button id="checkCallBtn" class="blue" disabled>Check</button>
+            <button id="raiseBtn" class="green" disabled>Raise</button>
+            <button id="allInBtn" class="yellow" disabled>All In</button>
+            <button id="foldBtn" class="red" disabled>Fold</button>
+            <button id="resetBtn" class="dark">Resetar</button>
           </div>
         </section>
 
         <section class="box">
-          <div class="box-title">
-            <h2>Ações</h2>
-            <span>Blinds 10 / 20</span>
-          </div>
-
-          <label for="betInput">Valor de raise</label>
-          <input id="betInput" type="number" min="20" step="10" value="50" />
-
-          <div class="actions">
-            <button class="btn gold" id="newHandBtn">Nova mão</button>
-            <button class="btn cyan" id="checkCallBtn" disabled>Check</button>
-            <button class="btn green" id="raiseBtn" disabled>Raise</button>
-            <button class="btn yellow" id="allInBtn" disabled>All In</button>
-            <button class="btn red" id="foldBtn" disabled>Fold</button>
-            <button class="btn dark" id="showdownBtn" disabled>Showdown</button>
-            <button class="btn ghost full" id="resetBtn">Resetar jogo</button>
-          </div>
-        </section>
-
-        <section class="box rules">
-          <div class="box-title"><h2>Regras Omaha 5</h2></div>
-          <ul>
-            <li>Você e o dealer recebem 5 cartas.</li>
-            <li>O board abre flop, turn e river.</li>
-            <li>A mão final usa exatamente <strong>2 cartas fechadas</strong> e <strong>3 cartas da mesa</strong>.</li>
-            <li>Os demais jogadores são visuais; o adversário real é o dealer.</li>
-          </ul>
+          <div class="box-title"><h2>Mesa</h2></div>
+          <div class="table-info" id="tableInfo"></div>
         </section>
 
         <section class="box">
