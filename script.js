@@ -3,52 +3,31 @@ const COMMUNITY_CARDS = 5;
 const OMAHA_HOLE_USE = 2;
 const OMAHA_BOARD_USE = 3;
 
+const STARTING_STACK = 1000;
+const DEALER_STARTING_STACK = 1000;
+const SMALL_BLIND = 10;
+const BIG_BLIND = 20;
+const ACTION_SECONDS = 12;
+
 const suits = [
-  { symbol: "♠", name: "spades", red: false },
-  { symbol: "♥", name: "hearts", red: true },
-  { symbol: "♦", name: "diamonds", red: true },
-  { symbol: "♣", name: "clubs", red: false }
+  { symbol: "♠", red: false },
+  { symbol: "♥", red: true },
+  { symbol: "♦", red: true },
+  { symbol: "♣", red: false }
 ];
 
 const ranks = [
-  { label: "2", value: 2 },
-  { label: "3", value: 3 },
-  { label: "4", value: 4 },
-  { label: "5", value: 5 },
-  { label: "6", value: 6 },
-  { label: "7", value: 7 },
-  { label: "8", value: 8 },
-  { label: "9", value: 9 },
-  { label: "10", value: 10 },
-  { label: "J", value: 11 },
-  { label: "Q", value: 12 },
-  { label: "K", value: 13 },
+  { label: "2", value: 2 }, { label: "3", value: 3 }, { label: "4", value: 4 },
+  { label: "5", value: 5 }, { label: "6", value: 6 }, { label: "7", value: 7 },
+  { label: "8", value: 8 }, { label: "9", value: 9 }, { label: "10", value: 10 },
+  { label: "J", value: 11 }, { label: "Q", value: 12 }, { label: "K", value: 13 },
   { label: "A", value: 14 }
 ];
 
 const handNames = [
-  "Carta Alta",
-  "Um Par",
-  "Dois Pares",
-  "Trinca",
-  "Sequência",
-  "Flush",
-  "Full House",
-  "Quadra",
-  "Straight Flush",
-  "Royal Flush"
+  "Carta Alta", "Um Par", "Dois Pares", "Trinca", "Sequência",
+  "Flush", "Full House", "Quadra", "Straight Flush", "Royal Flush"
 ];
-
-const opponentNames = [
-  "muliro18",
-  "rigel_poker",
-  "Olchikov",
-  "paulom05",
-  "Phadrigh",
-  "nftartist132815"
-];
-
-const opponentActionPool = ["Fold", "Call", "Raise", "Bet", "Check", "Pensando"];
 
 const state = {
   deck: [],
@@ -56,18 +35,16 @@ const state = {
   dealer: [],
   community: [],
   visibleCommunity: 0,
-  balance: 1000,
-  currentBet: 0,
+  balance: STARTING_STACK,
+  dealerStack: DEALER_STARTING_STACK,
   pot: 0,
   phase: "Pré-jogo",
   wins: 0,
   roundActive: false,
+  toCall: 0,
   lastPlayerHandName: "",
-  opponents: opponentNames.map((name, index) => ({
-    name,
-    stack: 150000 + index * 67000 + Math.floor(Math.random() * 50000),
-    action: opponentActionPool[index % opponentActionPool.length]
-  }))
+  timer: null,
+  timeLeft: 0
 };
 
 const els = {
@@ -80,15 +57,20 @@ const els = {
   centerPot: document.getElementById("centerPot"),
   phase: document.getElementById("phase"),
   wins: document.getElementById("wins"),
+  dealerStack: document.getElementById("dealerStack"),
+  dealerAction: document.getElementById("dealerAction"),
   betInput: document.getElementById("betInput"),
   roundBadge: document.getElementById("roundBadge"),
   heroHandText: document.getElementById("heroHandText"),
+  heroState: document.getElementById("heroState"),
+  timerText: document.getElementById("timerText"),
+  timerProgress: document.getElementById("timerProgress"),
   newHandBtn: document.getElementById("newHandBtn"),
-  flopBtn: document.getElementById("flopBtn"),
-  turnBtn: document.getElementById("turnBtn"),
-  riverBtn: document.getElementById("riverBtn"),
-  showdownBtn: document.getElementById("showdownBtn"),
+  checkCallBtn: document.getElementById("checkCallBtn"),
+  raiseBtn: document.getElementById("raiseBtn"),
+  allInBtn: document.getElementById("allInBtn"),
   foldBtn: document.getElementById("foldBtn"),
+  showdownBtn: document.getElementById("showdownBtn"),
   resetBtn: document.getElementById("resetBtn"),
   history: document.getElementById("history")
 };
@@ -97,12 +79,7 @@ function createDeck() {
   const deck = [];
   for (const suit of suits) {
     for (const rank of ranks) {
-      deck.push({
-        ...rank,
-        suit: suit.symbol,
-        suitName: suit.name,
-        red: suit.red
-      });
+      deck.push({ ...rank, suit: suit.symbol, red: suit.red });
     }
   }
   return deck;
@@ -118,6 +95,21 @@ function shuffle(deck) {
 
 function draw() {
   return state.deck.pop();
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("pt-BR").format(Math.max(0, Math.floor(value)));
+}
+
+function setMessage(text) {
+  els.message.innerHTML = text;
+}
+
+function addHistory(text) {
+  const item = document.createElement("div");
+  item.className = "history-item";
+  item.textContent = text;
+  els.history.prepend(item);
 }
 
 function cardHTML(card) {
@@ -142,217 +134,388 @@ function renderCards(container, cards, totalSlots, hidden = false) {
   container.innerHTML = html.join("");
 }
 
-function formatNumber(value) {
-  return new Intl.NumberFormat("pt-BR").format(value);
-}
-
-function renderOpponents() {
-  state.opponents.forEach((opponent, index) => {
-    const stackEl = document.getElementById(`opp${index}Stack`);
-    if (stackEl) {
-      stackEl.textContent = formatNumber(opponent.stack);
-    }
-  });
-}
-
 function render() {
   renderCards(els.playerCards, state.player, HOLE_CARDS, false);
-  renderCards(
-    els.dealerCards,
-    state.dealer,
-    HOLE_CARDS,
-    state.roundActive && state.phase !== "Finalizado"
-  );
 
-  const visible = state.community.slice(0, state.visibleCommunity);
-  renderCards(els.communityCards, visible, COMMUNITY_CARDS, false);
+  const dealerHidden = state.roundActive && state.phase !== "Showdown" && state.phase !== "Finalizado";
+  renderCards(els.dealerCards, state.dealer, HOLE_CARDS, dealerHidden);
+
+  const visibleBoard = state.community.slice(0, state.visibleCommunity);
+  renderCards(els.communityCards, visibleBoard, COMMUNITY_CARDS, false);
 
   els.balance.textContent = formatNumber(state.balance);
+  els.dealerStack.textContent = formatNumber(state.dealerStack);
   els.pot.textContent = formatNumber(state.pot);
   els.centerPot.textContent = formatNumber(state.pot);
   els.phase.textContent = state.phase;
   els.wins.textContent = formatNumber(state.wins);
 
-  els.roundBadge.textContent = state.roundActive
-    ? `Rodada em andamento — pote ${formatNumber(state.pot)}`
-    : "Aguardando aposta";
+  els.roundBadge.textContent = state.roundActive ? "Sua vez" : "Aguardando";
+  els.heroState.textContent = state.roundActive
+    ? state.toCall > 0
+      ? `Pagar ${formatNumber(state.toCall)} para continuar`
+      : "Você pode pedir mesa ou aumentar"
+    : "Aguardando nova mão";
 
   els.heroHandText.textContent = state.lastPlayerHandName
     ? `Melhor mão: ${state.lastPlayerHandName}`
     : "Sua melhor mão aparecerá aqui.";
 
   els.newHandBtn.disabled = state.roundActive;
-  els.flopBtn.disabled = !state.roundActive || state.visibleCommunity !== 0;
-  els.turnBtn.disabled = !state.roundActive || state.visibleCommunity !== 3;
-  els.riverBtn.disabled = !state.roundActive || state.visibleCommunity !== 4;
-  els.showdownBtn.disabled = !state.roundActive || state.visibleCommunity !== 5;
+  els.checkCallBtn.disabled = !state.roundActive;
+  els.raiseBtn.disabled = !state.roundActive || state.balance <= state.toCall;
+  els.allInBtn.disabled = !state.roundActive || state.balance <= 0;
   els.foldBtn.disabled = !state.roundActive;
+  els.showdownBtn.disabled = !state.roundActive || state.visibleCommunity < 5;
 
-  renderOpponents();
+  els.checkCallBtn.textContent = state.toCall > 0
+    ? `Call ${formatNumber(state.toCall)}`
+    : "Check";
+
+  if (!state.roundActive) stopTimer();
 }
 
-function setMessage(text) {
-  els.message.innerHTML = text;
+function startTimer() {
+  stopTimer();
+  if (!state.roundActive) return;
+
+  state.timeLeft = ACTION_SECONDS;
+  updateTimerUI();
+
+  state.timer = setInterval(() => {
+    state.timeLeft -= 1;
+    updateTimerUI();
+
+    if (state.timeLeft <= 0) {
+      if (state.toCall > 0) fold(true);
+      else checkOrCall(true);
+    }
+  }, 1000);
 }
 
-function addHistory(text) {
-  const item = document.createElement("div");
-  item.className = "history-item";
-  item.textContent = text;
-  els.history.prepend(item);
+function stopTimer() {
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  els.timerText.textContent = "--";
+  setTimerProgress(0);
 }
 
-function validateBet() {
-  const bet = Number(els.betInput.value);
+function updateTimerUI() {
+  els.timerText.textContent = String(state.timeLeft).padStart(2, "0");
+  setTimerProgress(state.timeLeft / ACTION_SECONDS);
+}
 
-  if (!Number.isFinite(bet) || bet < 10) {
-    setMessage('A aposta mínima é de <strong>10 fichas</strong>.');
+function setTimerProgress(percent) {
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  els.timerProgress.style.strokeDasharray = circumference;
+  els.timerProgress.style.strokeDashoffset = circumference * (1 - percent);
+}
+
+function validateRaise() {
+  const raise = Number(els.betInput.value);
+
+  if (!Number.isFinite(raise) || raise < BIG_BLIND) {
+    setMessage(`O raise mínimo é de <strong>${BIG_BLIND}</strong> fichas.`);
     return null;
   }
 
-  if (bet > state.balance) {
-    setMessage("Você não tem saldo suficiente para essa aposta.");
+  const total = state.toCall + Math.floor(raise);
+
+  if (total > state.balance) {
+    setMessage("Você não tem fichas suficientes para esse call + raise. Use All In ou reduza o valor.");
     return null;
   }
 
-  return Math.floor(bet);
+  return Math.floor(raise);
 }
 
-function randomizeOpponentActions() {
-  state.opponents.forEach((opponent, index) => {
-    opponent.action = opponentActionPool[(index + Math.floor(Math.random() * opponentActionPool.length)) % opponentActionPool.length];
-  });
+function postBlind(player, amount) {
+  if (player === "hero") {
+    const paid = Math.min(state.balance, amount);
+    state.balance -= paid;
+    state.pot += paid;
+    return paid;
+  }
+
+  const paid = Math.min(state.dealerStack, amount);
+  state.dealerStack -= paid;
+  state.pot += paid;
+  return paid;
 }
 
 function newHand() {
-  if (state.balance <= 0) {
-    setMessage('Seu saldo acabou. Clique em <strong>Resetar jogo</strong> para recomeçar.');
+  if (state.balance <= BIG_BLIND) {
+    setMessage("Seu stack está baixo demais para postar o big blind. Clique em Resetar jogo.");
     return;
   }
 
-  const bet = validateBet();
-  if (bet === null) return;
+  stopTimer();
 
   state.deck = shuffle(createDeck());
   state.player = Array.from({ length: HOLE_CARDS }, () => draw());
   state.dealer = Array.from({ length: HOLE_CARDS }, () => draw());
   state.community = Array.from({ length: COMMUNITY_CARDS }, () => draw());
+
   state.visibleCommunity = 0;
-  state.currentBet = bet;
-  state.balance -= bet;
-  state.pot = bet * 2;
+  state.pot = 0;
+  state.toCall = 0;
   state.phase = "Pré-flop";
   state.roundActive = true;
   state.lastPlayerHandName = "";
-  randomizeOpponentActions();
 
-  setMessage(
-    'Você recebeu 5 cartas. No Omaha, sua mão final usará <strong>exatamente 2 cartas suas</strong> e <strong>3 da mesa</strong>. Clique em <strong>Flop</strong> para continuar.'
-  );
+  const dealerBlind = postBlind("dealer", SMALL_BLIND);
+  const heroBlind = postBlind("hero", BIG_BLIND);
 
-  addHistory(`Nova mão iniciada | aposta ${formatNumber(bet)}`);
+  els.dealerAction.textContent = `SB ${formatNumber(dealerBlind)}`;
+  els.dealerAction.className = "blue";
+
+  addHistory(`Nova mão: dealer SB ${formatNumber(dealerBlind)}, você BB ${formatNumber(heroBlind)}.`);
+  setMessage("Cartas distribuídas. Você está no big blind. Pode dar <strong>Check</strong>, aumentar ou ir All In.");
+
   render();
+  startTimer();
 }
 
-function revealFlop() {
-  state.visibleCommunity = 3;
-  state.phase = "Flop";
+function dealerOpenAction() {
+  if (!state.roundActive) return;
 
-  const currentEval = evaluateOmahaFiveCardHand(state.player, state.community.slice(0, 3).concat([state.community[3], state.community[4]]));
-  state.lastPlayerHandName = currentEval.name;
+  if (state.dealerStack <= 0) {
+    els.dealerAction.textContent = "All In";
+    els.dealerAction.className = "red";
+    state.toCall = 0;
+    return;
+  }
 
-  setMessage('Flop revelado. Agora clique em <strong>Turn</strong>.');
-  render();
+  const roll = Math.random();
+
+  if (roll < 0.48) {
+    state.toCall = 0;
+    els.dealerAction.textContent = "Check";
+    els.dealerAction.className = "";
+    setMessage(`Dealer deu <strong>Check</strong>. Sua ação.`);
+    return;
+  }
+
+  const baseBet = state.visibleCommunity === 0 ? BIG_BLIND : BIG_BLIND + state.visibleCommunity * 10;
+  const bet = Math.min(state.dealerStack, baseBet + Math.floor(Math.random() * 4) * 10);
+
+  state.dealerStack -= bet;
+  state.pot += bet;
+  state.toCall = bet;
+
+  els.dealerAction.textContent = bet >= state.dealerStack ? "All In" : `Bet ${formatNumber(bet)}`;
+  els.dealerAction.className = bet >= 60 ? "red" : "green";
+
+  setMessage(`Dealer apostou <strong>${formatNumber(bet)}</strong>. Pague, aumente ou desista.`);
 }
 
-function revealTurn() {
-  state.visibleCommunity = 4;
-  state.phase = "Turn";
+function checkOrCall(auto = false) {
+  if (!state.roundActive) return;
+  stopTimer();
 
-  const playerEval = evaluateBestPartialOmaha(state.player, state.community.slice(0, 4));
-  state.lastPlayerHandName = playerEval.name;
+  if (state.toCall > 0) {
+    const paid = Math.min(state.balance, state.toCall);
+    state.balance -= paid;
+    state.pot += paid;
+    addHistory(`${auto ? "Tempo esgotado: " : ""}Você pagou ${formatNumber(paid)}.`);
+    state.toCall = 0;
+    setMessage(`Você pagou <strong>${formatNumber(paid)}</strong>.`);
+  } else {
+    addHistory(`${auto ? "Tempo esgotado: " : ""}Você deu check.`);
+    setMessage("Você deu <strong>Check</strong>.");
+  }
 
-  setMessage('Turn revelado. Agora clique em <strong>River</strong>.');
-  render();
+  advanceStreet();
 }
 
-function revealRiver() {
+function raiseAction() {
+  if (!state.roundActive) return;
+
+  const raise = validateRaise();
+  if (raise === null) return;
+
+  stopTimer();
+
+  const totalHeroPayment = state.toCall + raise;
+  state.balance -= totalHeroPayment;
+  state.pot += totalHeroPayment;
+
+  const dealerCall = Math.min(state.dealerStack, raise);
+  state.dealerStack -= dealerCall;
+  state.pot += dealerCall;
+
+  addHistory(`Você aumentou ${formatNumber(raise)}. Dealer pagou ${formatNumber(dealerCall)}.`);
+  els.dealerAction.textContent = `Call ${formatNumber(dealerCall)}`;
+  els.dealerAction.className = "green";
+
+  state.toCall = 0;
+
+  setMessage(`Você aumentou <strong>${formatNumber(raise)}</strong> e o dealer pagou <strong>${formatNumber(dealerCall)}</strong>.`);
+  advanceStreet();
+}
+
+function allInAction() {
+  if (!state.roundActive || state.balance <= 0) return;
+
+  stopTimer();
+
+  const heroAllIn = state.balance;
+  state.balance = 0;
+  state.pot += heroAllIn;
+
+  const dealerCall = Math.min(state.dealerStack, heroAllIn);
+  state.dealerStack -= dealerCall;
+  state.pot += dealerCall;
+
+  state.toCall = 0;
+
+  addHistory(`Você foi All In com ${formatNumber(heroAllIn)}. Dealer pagou ${formatNumber(dealerCall)}.`);
+  els.dealerAction.textContent = "Call All In";
+  els.dealerAction.className = "red";
+
   state.visibleCommunity = 5;
-  state.phase = "River";
+  state.phase = "Showdown";
 
-  const playerEval = evaluateOmahaFiveCardHand(state.player, state.community);
-  state.lastPlayerHandName = playerEval.name;
-
-  setMessage('River revelado. Clique em <strong>Showdown</strong> para comparar as mãos.');
-  render();
+  setMessage("All In! Todas as cartas foram abertas. Vamos ao showdown.");
+  showdown();
 }
 
-function fold() {
-  const lost = state.currentBet;
+function fold(auto = false) {
+  if (!state.roundActive) return;
+
+  stopTimer();
 
   state.roundActive = false;
   state.phase = "Finalizado";
+  state.toCall = 0;
+
+  const text = auto ? "Tempo esgotado. Você deu fold automaticamente." : "Você desistiu da mão.";
+  setMessage(`${text} O pote ficou com o dealer.`);
+  addHistory(`${auto ? "Auto-fold" : "Fold"}: pote de ${formatNumber(state.pot)} perdido.`);
+
+  state.dealerStack += state.pot;
   state.pot = 0;
   state.lastPlayerHandName = "";
 
-  setMessage(`Você desistiu da mão e perdeu <strong>${formatNumber(lost)}</strong> fichas.`);
-  addHistory(`Desistência: -${formatNumber(lost)} fichas`);
   render();
 }
 
+function advanceStreet() {
+  if (!state.roundActive) return;
+
+  if (state.visibleCommunity === 0) {
+    state.visibleCommunity = 3;
+    state.phase = "Flop";
+    updateHeroPartialHand();
+    dealerOpenAction();
+  } else if (state.visibleCommunity === 3) {
+    state.visibleCommunity = 4;
+    state.phase = "Turn";
+    updateHeroPartialHand();
+    dealerOpenAction();
+  } else if (state.visibleCommunity === 4) {
+    state.visibleCommunity = 5;
+    state.phase = "River";
+    updateHeroPartialHand();
+    dealerOpenAction();
+  } else {
+    showdown();
+    return;
+  }
+
+  render();
+  startTimer();
+}
+
+function updateHeroPartialHand() {
+  const visibleBoard = state.community.slice(0, state.visibleCommunity);
+
+  if (visibleBoard.length < 3) {
+    state.lastPlayerHandName = "";
+    return;
+  }
+
+  const evalResult = evaluateBestPartialOmaha(state.player, visibleBoard);
+  state.lastPlayerHandName = evalResult.name;
+}
+
 function showdown() {
+  if (!state.roundActive && state.phase !== "Showdown") return;
+
+  stopTimer();
+
+  state.visibleCommunity = 5;
+  state.phase = "Showdown";
+  state.roundActive = false;
+
   const playerEval = evaluateOmahaFiveCardHand(state.player, state.community);
   const dealerEval = evaluateOmahaFiveCardHand(state.dealer, state.community);
   const comparison = compareHands(playerEval, dealerEval);
 
-  state.roundActive = false;
-  state.phase = "Finalizado";
   state.lastPlayerHandName = playerEval.name;
-
-  let resultText = "";
 
   if (comparison > 0) {
     state.balance += state.pot;
-    state.wins++;
-    resultText = `Você venceu! Ganhou <strong>${formatNumber(state.pot)}</strong> fichas.`;
-    addHistory(`Vitória: ${playerEval.name} venceu ${dealerEval.name} | +${formatNumber(state.pot)}`);
+    state.wins += 1;
+    setMessage(`
+      Você venceu o pote de <strong>${formatNumber(state.pot)}</strong>!<br>
+      Sua mão: <strong>${playerEval.name}</strong><br>
+      Dealer: <strong>${dealerEval.name}</strong>
+    `);
+    addHistory(`Vitória: ${playerEval.name} venceu ${dealerEval.name}. +${formatNumber(state.pot)}`);
   } else if (comparison < 0) {
-    resultText = `Dealer venceu. Você perdeu <strong>${formatNumber(state.currentBet)}</strong> fichas.`;
-    addHistory(`Derrota: ${playerEval.name} perdeu para ${dealerEval.name} | -${formatNumber(state.currentBet)}`);
+    state.dealerStack += state.pot;
+    setMessage(`
+      Dealer venceu o pote de <strong>${formatNumber(state.pot)}</strong>.<br>
+      Sua mão: <strong>${playerEval.name}</strong><br>
+      Dealer: <strong>${dealerEval.name}</strong>
+    `);
+    addHistory(`Derrota: ${playerEval.name} perdeu para ${dealerEval.name}.`);
   } else {
-    state.balance += state.currentBet;
-    resultText = `Empate. Sua aposta de <strong>${formatNumber(state.currentBet)}</strong> fichas voltou para o saldo.`;
-    addHistory(`Empate: ${playerEval.name} x ${dealerEval.name}`);
+    const half = Math.floor(state.pot / 2);
+    state.balance += half;
+    state.dealerStack += state.pot - half;
+    setMessage(`
+      Empate. O pote foi dividido.<br>
+      Sua mão: <strong>${playerEval.name}</strong><br>
+      Dealer: <strong>${dealerEval.name}</strong>
+    `);
+    addHistory(`Empate: ${playerEval.name} x ${dealerEval.name}.`);
   }
 
-  setMessage(`
-    ${resultText}<br>
-    Sua mão: <strong>${playerEval.name}</strong><br>
-    Dealer: <strong>${dealerEval.name}</strong><br>
-    <small>Regra aplicada: exatamente 2 cartas da mão + 3 cartas da mesa.</small>
-  `);
-
   state.pot = 0;
+  state.toCall = 0;
+  els.dealerAction.textContent = "Showdown";
+  els.dealerAction.className = "blue";
+
   render();
 }
 
 function resetGame() {
+  stopTimer();
+
   state.deck = [];
   state.player = [];
   state.dealer = [];
   state.community = [];
   state.visibleCommunity = 0;
-  state.balance = 1000;
-  state.currentBet = 0;
+  state.balance = STARTING_STACK;
+  state.dealerStack = DEALER_STARTING_STACK;
   state.pot = 0;
   state.phase = "Pré-jogo";
   state.wins = 0;
   state.roundActive = false;
+  state.toCall = 0;
   state.lastPlayerHandName = "";
 
   els.history.innerHTML = "";
+  els.dealerAction.textContent = "Dealer";
+  els.dealerAction.className = "red";
 
-  setMessage('Jogo resetado. Defina sua aposta e clique em <strong>Nova mão</strong>.');
+  setMessage('Jogo resetado. Defina seu raise e clique em <strong>Nova mão</strong>.');
   render();
 }
 
@@ -376,25 +539,24 @@ function combinations(cards, size) {
 
 function evaluateBestPartialOmaha(holeCards, boardCards) {
   if (boardCards.length < 3) {
-    return { name: "Aguardando mais cartas", rank: -1, tiebreakers: [] };
+    return { name: "Aguardando board", rank: -1, tiebreakers: [] };
   }
 
-  const boardUse = Math.min(OMAHA_BOARD_USE, boardCards.length);
   const holeCombos = combinations(holeCards, OMAHA_HOLE_USE);
-  const boardCombos = combinations(boardCards, boardUse);
+  const boardCombos = combinations(boardCards, OMAHA_BOARD_USE);
   let best = null;
 
   for (const holeCombo of holeCombos) {
     for (const boardCombo of boardCombos) {
-      if (holeCombo.length + boardCombo.length !== 5) continue;
       const evaluated = evaluateFiveCards([...holeCombo, ...boardCombo]);
+
       if (!best || compareHands(evaluated, best) > 0) {
         best = evaluated;
       }
     }
   }
 
-  return best || { name: "Aguardando mais cartas", rank: -1, tiebreakers: [] };
+  return best || { name: "Aguardando board", rank: -1, tiebreakers: [] };
 }
 
 function evaluateOmahaFiveCardHand(holeCards, boardCards) {
@@ -405,6 +567,7 @@ function evaluateOmahaFiveCardHand(holeCards, boardCards) {
   for (const holeCombo of holeCombos) {
     for (const boardCombo of boardCombos) {
       const evaluated = evaluateFiveCards([...holeCombo, ...boardCombo]);
+
       if (!best || compareHands(evaluated, best) > 0) {
         best = evaluated;
       }
@@ -424,21 +587,14 @@ function evaluateFiveCards(cards) {
   const isStraight = straightHigh !== null;
 
   const counts = {};
-  for (const value of values) {
-    counts[value] = (counts[value] || 0) + 1;
-  }
+  for (const value of values) counts[value] = (counts[value] || 0) + 1;
 
   const groups = Object.entries(counts)
     .map(([value, count]) => ({ value: Number(value), count }))
     .sort((a, b) => b.count - a.count || b.value - a.value);
 
-  if (isStraight && isFlush && straightHigh === 14) {
-    return makeResult(9, [14]);
-  }
-
-  if (isStraight && isFlush) {
-    return makeResult(8, [straightHigh]);
-  }
+  if (isStraight && isFlush && straightHigh === 14) return makeResult(9, [14]);
+  if (isStraight && isFlush) return makeResult(8, [straightHigh]);
 
   if (groups[0].count === 4) {
     const quad = groups[0].value;
@@ -450,13 +606,8 @@ function evaluateFiveCards(cards) {
     return makeResult(6, [groups[0].value, groups[1].value]);
   }
 
-  if (isFlush) {
-    return makeResult(5, values);
-  }
-
-  if (isStraight) {
-    return makeResult(4, [straightHigh]);
-  }
+  if (isFlush) return makeResult(5, values);
+  if (isStraight) return makeResult(4, [straightHigh]);
 
   if (groups[0].count === 3) {
     const trip = groups[0].value;
@@ -499,6 +650,7 @@ function getStraightHigh(uniqueValues) {
   for (let i = 0; i <= values.length - 5; i++) {
     const slice = values.slice(i, i + 5);
     const isSequence = slice.every((value, index) => index === 0 || value === slice[index - 1] - 1);
+
     if (isSequence) return slice[0] === 1 ? 5 : slice[0];
   }
 
@@ -509,11 +661,7 @@ function getStraightHigh(uniqueValues) {
 }
 
 function makeResult(rank, tiebreakers) {
-  return {
-    rank,
-    name: handNames[rank],
-    tiebreakers
-  };
+  return { rank, name: handNames[rank], tiebreakers };
 }
 
 function compareHands(a, b) {
@@ -524,7 +672,6 @@ function compareHands(a, b) {
   for (let i = 0; i < max; i++) {
     const av = a.tiebreakers[i] || 0;
     const bv = b.tiebreakers[i] || 0;
-
     if (av !== bv) return av - bv;
   }
 
@@ -532,11 +679,11 @@ function compareHands(a, b) {
 }
 
 els.newHandBtn.addEventListener("click", newHand);
-els.flopBtn.addEventListener("click", revealFlop);
-els.turnBtn.addEventListener("click", revealTurn);
-els.riverBtn.addEventListener("click", revealRiver);
+els.checkCallBtn.addEventListener("click", () => checkOrCall(false));
+els.raiseBtn.addEventListener("click", raiseAction);
+els.allInBtn.addEventListener("click", allInAction);
+els.foldBtn.addEventListener("click", () => fold(false));
 els.showdownBtn.addEventListener("click", showdown);
-els.foldBtn.addEventListener("click", fold);
 els.resetBtn.addEventListener("click", resetGame);
 
 render();
